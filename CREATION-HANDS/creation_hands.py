@@ -11,11 +11,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 
-# High-density 3D shading character ramp (dark -> bright)
+# Classic 10-level and high-density 70-level shading character ramps (dark -> bright)
 DENSE_CHARS = " .:-=+*#%@"
+DETAILED_CHARS = " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
+EDGE_CHARS = ("|", "-", "/", "\\")
 
 PALETTES: dict[str, dict[str, object]] = {
     # Ice-cyan / silver-white palette
@@ -86,10 +88,14 @@ class AsciiMotionConfig:
     height: int = 1920
     fps: int = 60
     duration: float = 12.0
-    cols: int = 128
+    cols: int = 160
     top_ratio: float = 0.60
     palette: str = "ice"
-    chars: str = DENSE_CHARS
+    chars: str = ""
+    detail: str = "detailed"
+    edge_aware: bool = True
+    color_mode: str = "rgb"
+    bloom: float = 0.55
     hud_brand: str = "sungurcasina"
     code_title: str = "creation_hands.py"
     motion: str = "horizontal"
@@ -132,43 +138,129 @@ def _ease_out_quart(t: float) -> float:
     return 1.0 - pow(1.0 - t, 4)
 
 
-def _build_glyph_atlas(
+def _build_glyph_mask_atlas(
     chars: str,
-    ramp: list[tuple[int, int, int]],
     font_path: Path | None,
     cell_w: int,
     cell_h: int,
 ) -> np.ndarray:
-    """Pre-render an (N, cell_h, cell_w, 3) glyph atlas for every (char, color) pair."""
+    """Pre-render an (N, cell_h, cell_w) uint8 luminance mask atlas for arbitrary RGB tinting."""
     font_size = max(7, int(cell_h * 0.92))
     font = ImageFont.truetype(str(font_path), font_size) if font_path else ImageFont.load_default()
 
-    atlas = np.zeros((len(chars), cell_h, cell_w, 3), dtype=np.uint8)
+    atlas = np.zeros((len(chars), cell_h, cell_w), dtype=np.uint8)
     for idx, ch in enumerate(chars):
         if ch == " ":
             continue
-        img = Image.new("RGB", (cell_w, cell_h), (0, 0, 0))
+        img = Image.new("L", (cell_w, cell_h), 0)
         draw = ImageDraw.Draw(img)
         bbox = draw.textbbox((0, 0), ch, font=font)
         tw = bbox[2] - bbox[0]
         th = bbox[3] - bbox[1]
         tx = (cell_w - tw) // 2 - bbox[0]
         ty = (cell_h - th) // 2 - bbox[1]
-        draw.text((tx, ty), ch, font=font, fill=ramp[idx])
+        draw.text((tx, ty), ch, font=font, fill=255)
         atlas[idx] = np.asarray(img, dtype=np.uint8)
     return atlas
 
 
-def _split_hands(source_img: Image.Image) -> tuple[np.ndarray, np.ndarray]:
-    """Split the source image into left and right grayscale hand arrays."""
-    gray = source_img.convert("L")
-    arr = np.asarray(gray, dtype=np.float32)
-    mid = arr.shape[1] // 2
-    return arr[:, :mid], arr[:, mid:]
+def _build_braille_mask_atlas(cell_w: int, cell_h: int) -> np.ndarray:
+    """Pre-render all 256 2x4 Braille dot patterns as (256, cell_h, cell_w) uint8 masks."""
+    # Standard Unicode Braille bit positions for (sub_row, sub_col)
+    bit_coords = (
+        (0, 0, 0),
+        (1, 0, 1),
+        (2, 0, 2),
+        (0, 1, 3),
+        (1, 1, 4),
+        (2, 1, 5),
+        (3, 0, 6),
+        (3, 1, 7),
+    )
+    dot_templates = np.zeros((8, cell_h, cell_w), dtype=np.uint8)
+    sub_w = cell_w / 2.0
+    sub_h = cell_h / 4.0
+    rx = max(0.7, sub_w * 0.34)
+    ry = max(0.7, sub_h * 0.34)
+    yy, xx = np.mgrid[0:cell_h, 0:cell_w]
+    for sr, sc, bit in bit_coords:
+        cx = (sc + 0.5) * sub_w - 0.5
+        cy = (sr + 0.5) * sub_h - 0.5
+        dist = np.sqrt(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2)
+        dot_templates[bit] = np.clip((1.25 - dist) * 255.0, 0.0, 255.0).astype(np.uint8)
+
+    atlas = np.zeros((256, cell_h, cell_w), dtype=np.uint8)
+    for mask in range(1, 256):
+        combined = np.zeros((cell_h, cell_w), dtype=np.uint8)
+        for bit in range(8):
+            if mask & (1 << bit):
+                np.maximum(combined, dot_templates[bit], out=combined)
+        atlas[mask] = combined
+    return atlas
 
 
-def _place_hand(
-    canvas: np.ndarray,
+def _palette_lut(ramp: list[tuple[int, int, int]]) -> np.ndarray:
+    """Interpolate a list of RGB stops into a smooth 256-entry (256, 3) uint8 LUT."""
+    stops = np.linspace(0.0, 255.0, len(ramp))
+    x = np.arange(256, dtype=np.float32)
+    lut = np.zeros((256, 3), dtype=np.uint8)
+    arr = np.asarray(ramp, dtype=np.float32)
+    for ch in range(3):
+        lut[:, ch] = np.clip(np.interp(x, stops, arr[:, ch]), 0.0, 255.0).astype(np.uint8)
+    return lut
+
+
+def _apply_edge_chars(
+    indices: np.ndarray,
+    grid_lum: np.ndarray,
+    edge_base_idx: int,
+    edge_threshold: float = 48.0,
+) -> np.ndarray:
+    """Override strong luminance gradients with directional edge glyphs (|, -, /, \\)."""
+    p = np.pad(grid_lum, 1, mode="edge")
+    gx = (p[0:-2, 2:] + 2.0 * p[1:-1, 2:] + p[2:, 2:]) - (p[0:-2, :-2] + 2.0 * p[1:-1, :-2] + p[2:, :-2])
+    gy = (p[2:, 0:-2] + 2.0 * p[2:, 1:-1] + p[2:, 2:]) - (p[0:-2, 0:-2] + 2.0 * p[0:-2, 1:-1] + p[0:-2, 2:])
+    mag = np.hypot(gx, gy) * 0.25
+
+    edge_mask = (mag > edge_threshold) & (grid_lum > 18.0)
+    if not np.any(edge_mask):
+        return indices
+
+    # Tangent direction is perpendicular to gradient (dx_t = -gy, dy_t = gx)
+    tangent = np.mod(np.arctan2(gx, -gy), math.pi)
+    pi8 = math.pi / 8.0
+    # 0: '|', 1: '-', 2: '/', 3: '\'
+    dir_code = np.full(indices.shape, 1, dtype=np.int32)
+    dir_code[(tangent >= pi8) & (tangent < 3.0 * pi8)] = 3
+    dir_code[(tangent >= 3.0 * pi8) & (tangent < 5.0 * pi8)] = 0
+    dir_code[(tangent >= 5.0 * pi8) & (tangent < 7.0 * pi8)] = 2
+    return np.where(edge_mask, edge_base_idx + dir_code, indices)
+
+
+def _apply_bloom(img_rgb: np.ndarray, strength: float) -> np.ndarray:
+    """Fast 4x-downsampled dual-radius Gaussian bloom pass for cinematic glow."""
+    if strength <= 0.0:
+        return img_rgb
+    h, w, _ = img_rgb.shape
+    dw, dh = max(1, w // 4), max(1, h // 4)
+    bright = np.clip((img_rgb.astype(np.float32) - 90.0) * (255.0 / 165.0), 0.0, 255.0).astype(np.uint8)
+    small = Image.fromarray(bright).resize((dw, dh), resample=Image.Resampling.BILINEAR)
+    inner = np.asarray(small.filter(ImageFilter.GaussianBlur(radius=3.0)).resize((w, h), Image.Resampling.BILINEAR), dtype=np.float32)
+    outer = np.asarray(small.filter(ImageFilter.GaussianBlur(radius=9.0)).resize((w, h), Image.Resampling.BILINEAR), dtype=np.float32)
+    glow = (inner * 0.65 + outer * 0.50) * strength
+    return np.clip(img_rgb.astype(np.float32) + glow, 0.0, 255.0).astype(np.uint8)
+
+
+def _split_hands_rgb(source_img: Image.Image) -> tuple[Image.Image, Image.Image]:
+    """Split the source image into left and right RGB hand images."""
+    rgb = source_img.convert("RGB")
+    w, h = rgb.size
+    mid = w // 2
+    return rgb.crop((0, 0, mid, h)), rgb.crop((mid, 0, w, h))
+
+
+def _place_hand_rgb(
+    canvas_rgb: np.ndarray,
     hand_img: Image.Image,
     x_offset: float,
     y_offset: float,
@@ -177,7 +269,7 @@ def _place_hand(
     angle_deg: float = 0.0,
     pivot_norm: tuple[float, float] = (0.0, 0.5),
 ) -> None:
-    """Composite a hand onto the target luminance canvas with optional joint pivot rotation."""
+    """Composite an RGB hand onto the target (H, W, 3) canvas with optional joint pivot rotation."""
     src_img = hand_img
     if abs(angle_deg) > 1e-3:
         hw, hh = hand_img.size
@@ -185,12 +277,11 @@ def _place_hand(
             angle_deg,
             resample=Image.Resampling.BILINEAR,
             center=(hw * pivot_norm[0], hh * pivot_norm[1]),
-            fillcolor=0,
+            fillcolor=(0, 0, 0),
         )
-    ch, cw = canvas.shape
+    ch, cw, _ = canvas_rgb.shape
     inv_sx = 1.0 / max(1e-6, scale_x)
     inv_sy = 1.0 / max(1e-6, scale_y)
-    # Affine matrix: output (x, y) -> source ((x - x_offset) * inv_sx, (y - y_offset) * inv_sy)
     matrix = (
         inv_sx,
         0.0,
@@ -204,10 +295,10 @@ def _place_hand(
         Image.Transform.AFFINE,
         matrix,
         resample=Image.Resampling.BILINEAR,
-        fillcolor=0,
+        fillcolor=(0, 0, 0),
     )
     patch = np.asarray(warped, dtype=np.float32)
-    np.maximum(canvas, patch, out=canvas)
+    np.maximum(canvas_rgb, patch, out=canvas_rgb)
 
 
 def _bilinear_warp(
@@ -337,9 +428,21 @@ def render_ascii_in_motion_video(
     pad_x = (config.width - grid_w) // 2
     pad_y = (top_h - grid_h) // 2
 
-    atlas = _build_glyph_atlas(config.chars, ramp, font_bold, cell_w, cell_h)
-    # 3-stop cosmic purple gradient: lavender -> electric violet -> deep blue-purple
-    lavender_ramp: list[tuple[int, int, int]] = [
+    # Choose glyph mask atlas (Braille 2x4 sub-pixel vs classic/detailed ASCII + directional edges)
+    is_braille = config.detail == "braille"
+    if is_braille:
+        mask_atlas = _build_braille_mask_atlas(cell_w, cell_h)
+        ramp_chars = ""
+        n_levels = 256
+    else:
+        ramp_chars = config.chars or (DETAILED_CHARS if config.detail == "detailed" else DENSE_CHARS)
+        n_levels = len(ramp_chars)
+        all_chars = ramp_chars + "".join(EDGE_CHARS)
+        mask_atlas = _build_glyph_mask_atlas(all_chars, font_bold, cell_w, cell_h)
+
+    base_lut = _palette_lut(ramp)
+    # 3-stop cosmic purple gradient LUTs: lavender -> electric violet -> deep blue-purple
+    lavender_lut = _palette_lut([
         (0, 0, 0),
         (115, 62, 145),
         (145, 84, 175),
@@ -350,8 +453,8 @@ def render_ascii_in_motion_video(
         (240, 205, 252),
         (248, 228, 255),
         (255, 248, 255),
-    ]
-    violet_ramp: list[tuple[int, int, int]] = [
+    ])
+    violet_lut = _palette_lut([
         (0, 0, 0),
         (82, 24, 165),
         (108, 34, 200),
@@ -362,8 +465,8 @@ def render_ascii_in_motion_video(
         (218, 154, 255),
         (236, 194, 255),
         (252, 234, 255),
-    ]
-    indigo_ramp: list[tuple[int, int, int]] = [
+    ])
+    indigo_lut = _palette_lut([
         (0, 0, 0),
         (46, 24, 155),
         (62, 34, 192),
@@ -374,10 +477,7 @@ def render_ascii_in_motion_video(
         (168, 148, 255),
         (198, 186, 255),
         (232, 226, 255),
-    ]
-    lavender_atlas = _build_glyph_atlas(config.chars, lavender_ramp, font_bold, cell_w, cell_h)
-    violet_atlas = _build_glyph_atlas(config.chars, violet_ramp, font_bold, cell_w, cell_h)
-    indigo_atlas = _build_glyph_atlas(config.chars, indigo_ramp, font_bold, cell_w, cell_h)
+    ])
 
     # HUD and code-pane fonts
     hud_font = ImageFont.truetype(str(font_bold), 24) if font_bold else ImageFont.load_default()
@@ -393,16 +493,13 @@ def render_ascii_in_motion_video(
     code_strip_arr = np.asarray(code_strip, dtype=np.uint8)
 
     with Image.open(source_image) as img:
-        left_hand, right_hand = _split_hands(img)
+        left_hand_img, right_hand_img = _split_hands_rgb(img)
         full_w, full_h = img.size
-
-    left_hand_img = Image.fromarray(left_hand.astype(np.uint8))
-    right_hand_img = Image.fromarray(right_hand.astype(np.uint8))
 
     # Fit source image at its native aspect ratio and horizontal alignment (no vertical skew)
     hand_scale = (config.cols * 1.04) / full_w
     scaled_h = full_h * hand_scale * (cell_w / cell_h)
-    scaled_half_w = left_hand.shape[1] * hand_scale
+    scaled_half_w = left_hand_img.size[0] * hand_scale
     center_y = (rows - scaled_h) * 0.5
 
     total_frames = int(round(config.duration * config.fps))
@@ -481,7 +578,11 @@ def render_ascii_in_motion_video(
     dust_data: dict[str, np.ndarray] | None = None
 
     frame_rgb = np.zeros((config.height, config.width, 3), dtype=np.uint8)
-    n_levels = len(config.chars)
+
+    # 4x2 Bayer dither matrix (normalized 0..1) for crisp Braille sub-pixel stippling
+    bayer_4x2 = np.array([[0, 4], [6, 2], [1, 5], [7, 3]], dtype=np.float32) / 8.0
+    braille_bits = np.array([[1, 8], [2, 16], [4, 32], [64, 128]], dtype=np.int32)
+    bayer_full = np.tile(bayer_4x2, (rows, config.cols))
 
     header_h = 54
     visible_code_h = bot_h - header_h
@@ -522,9 +623,18 @@ def render_ascii_in_motion_video(
                 right_y = center_y + breathe
 
             scale_y = hand_scale * (cell_w / cell_h)
-            grid_lum = np.zeros((rows, config.cols), dtype=np.float32)
-            _place_hand(grid_lum, left_hand_img, left_x, left_y, hand_scale, scale_y, left_angle, (-0.25, 0.55))
-            _place_hand(grid_lum, right_hand_img, right_x, right_y, hand_scale, scale_y, right_angle, (1.25, 0.45))
+            if is_braille:
+                sub_rgb = np.zeros((rows * 4, config.cols * 2, 3), dtype=np.float32)
+                _place_hand_rgb(sub_rgb, left_hand_img, left_x * 2.0, left_y * 4.0, hand_scale * 2.0, scale_y * 4.0, left_angle, (-0.25, 0.55))
+                _place_hand_rgb(sub_rgb, right_hand_img, right_x * 2.0, right_y * 4.0, hand_scale * 2.0, scale_y * 4.0, right_angle, (1.25, 0.45))
+                grid_rgb = sub_rgb.reshape(rows, 4, config.cols, 2, 3).mean(axis=(1, 3))
+                sub_lum = (0.299 * sub_rgb[:, :, 0] + 0.587 * sub_rgb[:, :, 1] + 0.114 * sub_rgb[:, :, 2]) * reveal
+                grid_lum = sub_lum.reshape(rows, 4, config.cols, 2).mean(axis=(1, 3))
+            else:
+                grid_rgb = np.zeros((rows, config.cols, 3), dtype=np.float32)
+                _place_hand_rgb(grid_rgb, left_hand_img, left_x, left_y, hand_scale, scale_y, left_angle, (-0.25, 0.55))
+                _place_hand_rgb(grid_rgb, right_hand_img, right_x, right_y, hand_scale, scale_y, right_angle, (1.25, 0.45))
+                grid_lum = 0.299 * grid_rgb[:, :, 0] + 0.587 * grid_rgb[:, :, 1] + 0.114 * grid_rgb[:, :, 2]
 
             # Traveling light wave and subtle high-frequency ASCII shimmer
             wave = np.sin(xx * 0.12 + yy * 0.08 - t_sec * 2.8) * 10.0
@@ -534,6 +644,7 @@ def render_ascii_in_motion_video(
                 grid_lum[active] + wave[active] + shimmer[active], 0.0, 255.0
             )
             grid_lum *= reveal
+            grid_rgb *= reveal
 
             # Background volumetric shafts (fade out with the hands after impact)
             bg_fade = 1.0 if t_sec < t_impact else max(0.0, 1.0 - (t_sec - t_impact) / 3.2)
@@ -660,15 +771,37 @@ def render_ascii_in_motion_video(
             else:
                 grid_lum = np.maximum(grid_lum, np.clip(bg_dots, 0.0, 42.0))
 
-            # Map luminance -> character index
-            norm = np.clip((grid_lum - 10.0) / 245.0, 0.0, 1.0)
-            indices = np.where(
-                grid_lum <= 10.0,
-                0,
-                np.clip(1 + (norm * (n_levels - 1.001)).astype(np.int32), 1, n_levels - 1),
-            )
+            # Map luminance -> glyph mask indices
+            if is_braille:
+                # Combine sub-pixel hand detail with dynamic supernova/particle luminance
+                dyn_lum = np.repeat(np.repeat(grid_lum, 4, axis=0), 2, axis=1)
+                eff_sub = np.maximum(sub_lum, dyn_lum * 0.85)
+                dot_on = eff_sub > (14.0 + bayer_full * 95.0)
+                dot_blocks = dot_on.reshape(rows, 4, config.cols, 2)
+                indices = (dot_blocks * braille_bits[None, :, None, :]).sum(axis=(1, 3))
+            else:
+                norm = np.clip((grid_lum - 10.0) / 245.0, 0.0, 1.0)
+                indices = np.where(
+                    grid_lum <= 10.0,
+                    0,
+                    np.clip(1 + (norm * (n_levels - 1.001)).astype(np.int32), 1, n_levels - 1),
+                )
+                if config.edge_aware:
+                    indices = _apply_edge_chars(indices, grid_lum, edge_base_idx=n_levels)
 
-            base_tiles = atlas[indices]
+            # Compute per-cell RGB color (source RGB or smooth palette LUT)
+            lum_u8 = np.clip(grid_lum, 0.0, 255.0).astype(np.uint8)
+            if config.color_mode == "rgb":
+                # Preserve source RGB where hands exist; fall back to palette LUT for particles/shafts
+                pal_rgb = base_lut[lum_u8].astype(np.float32)
+                src_max = grid_rgb.max(axis=2, keepdims=True)
+                has_src = np.clip((src_max - 12.0) / 24.0, 0.0, 1.0)
+                # Gentle contrast/vibrance lift so RGB characters pop on pure black
+                lifted_rgb = np.clip(grid_rgb * 1.18, 0.0, 255.0)
+                cell_rgb = pal_rgb * (1.0 - has_src) + lifted_rgb * has_src
+            else:
+                cell_rgb = base_lut[lum_u8].astype(np.float32)
+
             if np.any(burst_weight > 0.01):
                 # Multi-hue spatial gradient across the burst: lavender -> electric violet -> deep blue-purple
                 dt_g = max(0.0, t_sec - t_impact)
@@ -677,27 +810,27 @@ def render_ascii_in_motion_video(
                     0.0,
                     1.0,
                 )
-                lav_tiles = lavender_atlas[indices].astype(np.uint16)
-                vio_tiles = violet_atlas[indices].astype(np.uint16)
-                ind_tiles = indigo_atlas[indices].astype(np.uint16)
+                lav_rgb = lavender_lut[lum_u8].astype(np.float32)
+                vio_rgb = violet_lut[lum_u8].astype(np.float32)
+                ind_rgb = indigo_lut[lum_u8].astype(np.float32)
 
-                w1 = np.clip(hue_pos * 2.0, 0.0, 1.0)
-                w2 = np.clip((hue_pos - 0.5) * 2.0, 0.0, 1.0)
-                w1_u = (w1 * 256.0).astype(np.uint16)[:, :, None, None, None]
-                w2_u = (w2 * 256.0).astype(np.uint16)[:, :, None, None, None]
-
-                mid_tiles = (lav_tiles * (256 - w1_u) + vio_tiles * w1_u) >> 8
-                burst_tiles = np.where(
-                    (hue_pos <= 0.5)[:, :, None, None, None],
-                    mid_tiles,
-                    (vio_tiles * (256 - w2_u) + ind_tiles * w2_u) >> 8,
+                w1 = np.clip(hue_pos * 2.0, 0.0, 1.0)[:, :, None]
+                w2 = np.clip((hue_pos - 0.5) * 2.0, 0.0, 1.0)[:, :, None]
+                mid_rgb = lav_rgb * (1.0 - w1) + vio_rgb * w1
+                burst_rgb = np.where(
+                    (hue_pos <= 0.5)[:, :, None],
+                    mid_rgb,
+                    vio_rgb * (1.0 - w2) + ind_rgb * w2,
                 )
+                bw = burst_weight[:, :, None]
+                cell_rgb = cell_rgb * (1.0 - bw) + burst_rgb * bw
 
-                w = (burst_weight * 256.0).astype(np.uint16)[:, :, None, None, None]
-                tiles = ((base_tiles.astype(np.uint16) * (256 - w) + burst_tiles * w) >> 8).astype(np.uint8)
-            else:
-                tiles = base_tiles
+            cell_rgb_u16 = np.clip(cell_rgb, 0.0, 255.0).astype(np.uint16)
+            glyph_masks = mask_atlas[indices][:, :, :, :, None].astype(np.uint16)
+            tiles = ((glyph_masks * cell_rgb_u16[:, :, None, None, :]) >> 8).astype(np.uint8)
             rendered_top = tiles.transpose(0, 2, 1, 3, 4).reshape(grid_h, grid_w, 3)
+            if config.bloom > 0.0:
+                rendered_top = _apply_bloom(rendered_top, config.bloom)
 
             frame_rgb[:top_h, :, :] = 0
             frame_rgb[pad_y : pad_y + grid_h, pad_x : pad_x + grid_w] = rendered_top
@@ -784,10 +917,28 @@ def main() -> int:
     parser.add_argument(
         "--motion",
         choices=["horizontal", "diagonal"],
-        default="diagonal",
+        default="horizontal",
         help="Hand approach trajectory (horizontal or diagonal)",
     )
-    parser.add_argument("--cols", type=int, default=128, help="Horizontal ASCII column count")
+    parser.add_argument("--cols", type=int, default=160, help="Horizontal ASCII column count")
+    parser.add_argument(
+        "--detail",
+        choices=["classic", "detailed", "braille"],
+        default="detailed",
+        help="Character detail mode (classic 10-char, detailed 70-char, or 2x4 braille)",
+    )
+    parser.add_argument(
+        "--no-edge-aware",
+        action="store_true",
+        help="Disable Sobel directional edge glyphs (|, -, /, \\)",
+    )
+    parser.add_argument(
+        "--color-mode",
+        choices=["rgb", "palette"],
+        default="rgb",
+        help="Color mode: source true-color RGB or stylized palette LUT",
+    )
+    parser.add_argument("--bloom", type=float, default=0.55, help="Bloom glow strength (0.0 disables)")
     parser.add_argument("--duration", type=float, default=12.0, help="Video duration in seconds")
     parser.add_argument("--fps", type=int, default=60, help="Frame rate (FPS)")
     args = parser.parse_args()
@@ -795,6 +946,10 @@ def main() -> int:
     cfg = AsciiMotionConfig(
         cols=args.cols,
         palette=args.palette,
+        detail=args.detail,
+        edge_aware=not args.no_edge_aware,
+        color_mode=args.color_mode,
+        bloom=args.bloom,
         motion=args.motion,
         duration=args.duration,
         fps=args.fps,
