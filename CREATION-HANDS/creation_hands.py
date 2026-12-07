@@ -14,9 +14,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 
-# Classic 10-level and high-density 70-level shading character ramps (dark -> bright)
+# Classic 10-level, high-density 70-level, and JIN2-style 4-pool character ramps (dark -> bright)
 DENSE_CHARS = " .:-=+*#%@"
 DETAILED_CHARS = " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
+JIN2_POOLS = (" .,:;!il1", "rtfjcvxz=+", "aeoun0{}[]<>", "08B$#&%Q")
 EDGE_CHARS = ("|", "-", "/", "\\")
 
 PALETTES: dict[str, dict[str, object]] = {
@@ -94,8 +95,10 @@ class AsciiMotionConfig:
     chars: str = ""
     detail: str = "detailed"
     edge_aware: bool = True
+    shimmer_pools: bool = True
     color_mode: str = "rgb"
     bloom: float = 0.55
+    trail: float = 0.38
     hud_brand: str = "sungurcasina"
     code_title: str = "creation_hands.py"
     motion: str = "horizontal"
@@ -208,6 +211,35 @@ def _palette_lut(ramp: list[tuple[int, int, int]]) -> np.ndarray:
     for ch in range(3):
         lut[:, ch] = np.clip(np.interp(x, stops, arr[:, ch]), 0.0, 255.0).astype(np.uint8)
     return lut
+
+
+def _apply_pool_shimmer(
+    indices: np.ndarray,
+    grid_lum: np.ndarray,
+    yy: np.ndarray,
+    xx: np.ndarray,
+    frame_idx: int,
+    n_levels: int,
+    pool_bounds: list[tuple[int, int]] | None = None,
+) -> np.ndarray:
+    """Apply deterministic spatial-temporal character hashing within each brightness tier."""
+    active = (grid_lum > 16.0) & (indices > 0) & (indices < n_levels)
+    if not np.any(active):
+        return indices
+    cell_hash = (yy * 7919 + xx * 104729 + (frame_idx // 2) * 3571) % 9973
+    if pool_bounds:
+        out = indices.copy()
+        n_pools = len(pool_bounds)
+        tier = np.clip((grid_lum / 255.0 * n_pools).astype(np.int32), 0, n_pools - 1)
+        for p_idx, (lo, hi) in enumerate(pool_bounds):
+            mask = active & (tier == p_idx)
+            if np.any(mask):
+                span = max(1, hi - lo)
+                out[mask] = lo + (cell_hash[mask] % span)
+        return out
+    jitter = (cell_hash % 5) - 2
+    shimmered = np.clip(indices + jitter, 1, n_levels - 1)
+    return np.where(active, shimmered, indices)
 
 
 def _apply_edge_chars(
@@ -428,12 +460,23 @@ def render_ascii_in_motion_video(
     pad_x = (config.width - grid_w) // 2
     pad_y = (top_h - grid_h) // 2
 
-    # Choose glyph mask atlas (Braille 2x4 sub-pixel vs classic/detailed ASCII + directional edges)
+    # Choose glyph mask atlas (Braille 2x4 sub-pixel vs classic/detailed/pools ASCII + directional edges)
     is_braille = config.detail == "braille"
+    pool_bounds: list[tuple[int, int]] | None = None
     if is_braille:
         mask_atlas = _build_braille_mask_atlas(cell_w, cell_h)
         ramp_chars = ""
         n_levels = 256
+    elif config.detail == "pools" and not config.chars:
+        ramp_chars = "".join(JIN2_POOLS)
+        pool_bounds = []
+        offset = 0
+        for p_str in JIN2_POOLS:
+            pool_bounds.append((offset, offset + len(p_str)))
+            offset += len(p_str)
+        n_levels = len(ramp_chars)
+        all_chars = ramp_chars + "".join(EDGE_CHARS)
+        mask_atlas = _build_glyph_mask_atlas(all_chars, font_bold, cell_w, cell_h)
     else:
         ramp_chars = config.chars or (DETAILED_CHARS if config.detail == "detailed" else DENSE_CHARS)
         n_levels = len(ramp_chars)
@@ -576,6 +619,7 @@ def render_ascii_in_motion_video(
 
     # Hand pixels captured at impact for synchronized Thanos-style disintegration
     dust_data: dict[str, np.ndarray] | None = None
+    trail_buf: np.ndarray | None = None
 
     frame_rgb = np.zeros((config.height, config.width, 3), dtype=np.uint8)
 
@@ -786,6 +830,10 @@ def render_ascii_in_motion_video(
                     0,
                     np.clip(1 + (norm * (n_levels - 1.001)).astype(np.int32), 1, n_levels - 1),
                 )
+                if config.shimmer_pools and (pool_bounds is not None or n_levels >= 20):
+                    indices = _apply_pool_shimmer(
+                        indices, grid_lum, yy, xx, frame_idx, n_levels, pool_bounds
+                    )
                 if config.edge_aware:
                     indices = _apply_edge_chars(indices, grid_lum, edge_base_idx=n_levels)
 
@@ -829,6 +877,13 @@ def render_ascii_in_motion_video(
             glyph_masks = mask_atlas[indices][:, :, :, :, None].astype(np.uint16)
             tiles = ((glyph_masks * cell_rgb_u16[:, :, None, None, :]) >> 8).astype(np.uint8)
             rendered_top = tiles.transpose(0, 2, 1, 3, 4).reshape(grid_h, grid_w, 3)
+            if config.trail > 0.0:
+                cur_f = rendered_top.astype(np.float32)
+                if trail_buf is None:
+                    trail_buf = cur_f
+                else:
+                    np.maximum(trail_buf * config.trail, cur_f, out=trail_buf)
+                rendered_top = np.clip(trail_buf, 0.0, 255.0).astype(np.uint8)
             if config.bloom > 0.0:
                 rendered_top = _apply_bloom(rendered_top, config.bloom)
 
@@ -923,14 +978,19 @@ def main() -> int:
     parser.add_argument("--cols", type=int, default=160, help="Horizontal ASCII column count")
     parser.add_argument(
         "--detail",
-        choices=["classic", "detailed", "braille"],
+        choices=["classic", "detailed", "pools", "braille"],
         default="detailed",
-        help="Character detail mode (classic 10-char, detailed 70-char, or 2x4 braille)",
+        help="Character detail mode (classic 10-char, detailed 70-char, JIN2 pools, or 2x4 braille)",
     )
     parser.add_argument(
         "--no-edge-aware",
         action="store_true",
         help="Disable Sobel directional edge glyphs (|, -, /, \\)",
+    )
+    parser.add_argument(
+        "--no-shimmer-pools",
+        action="store_true",
+        help="Disable deterministic character pool shimmer",
     )
     parser.add_argument(
         "--color-mode",
@@ -939,6 +999,7 @@ def main() -> int:
         help="Color mode: source true-color RGB or stylized palette LUT",
     )
     parser.add_argument("--bloom", type=float, default=0.55, help="Bloom glow strength (0.0 disables)")
+    parser.add_argument("--trail", type=float, default=0.38, help="Motion persistence trail decay (0.0 disables)")
     parser.add_argument("--duration", type=float, default=12.0, help="Video duration in seconds")
     parser.add_argument("--fps", type=int, default=60, help="Frame rate (FPS)")
     args = parser.parse_args()
@@ -948,8 +1009,10 @@ def main() -> int:
         palette=args.palette,
         detail=args.detail,
         edge_aware=not args.no_edge_aware,
+        shimmer_pools=not args.no_shimmer_pools,
         color_mode=args.color_mode,
         bloom=args.bloom,
+        trail=args.trail,
         motion=args.motion,
         duration=args.duration,
         fps=args.fps,
