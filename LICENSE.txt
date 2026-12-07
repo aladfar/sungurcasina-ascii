@@ -16,4 +16,4 @@ RESTRICTIONS (No Copying, No Selling, No AI Training)
 CREDIT REQUIREMENT
 - If you share an output, derivative experiment, or inspiration based on this
   repository on social media or GitHub, you MUST give clear visible credit:
-  Credit: @sungurcasina | https://github.com/aladfar/creation_hands_ascii
+  Credit: @sungurcasina | https://github.com/aladfar/sungurcasina-ascii or https://www.instagram.com/sungurcasina/
