@@ -96,6 +96,9 @@ class AsciiMotionConfig:
     detail: str = "detailed"
     edge_aware: bool = True
     shimmer_pools: bool = True
+    supersample: bool = True
+    dither: float = 0.08
+    glitch: float = 0.65
     color_mode: str = "rgb"
     bloom: float = 0.55
     trail: float = 0.38
@@ -200,6 +203,44 @@ def _build_braille_mask_atlas(cell_w: int, cell_h: int) -> np.ndarray:
                 np.maximum(combined, dot_templates[bit], out=combined)
         atlas[mask] = combined
     return atlas
+
+
+def _build_dot_mask(cell_w: int, cell_h: int, radius_ratio: float = 0.44) -> np.ndarray:
+    """Build an anti-aliased circular LED/CRT dot mask of shape (cell_h, cell_w)."""
+    yy, xx = np.mgrid[0:cell_h, 0:cell_w]
+    cx = (cell_w - 1) * 0.5
+    cy = (cell_h - 1) * 0.5
+    rx = max(0.8, cell_w * radius_ratio)
+    ry = max(0.8, cell_h * radius_ratio)
+    dist = np.sqrt(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2)
+    return np.clip((1.15 - dist) * cell_w * 0.65 + 0.5, 0.0, 1.0).astype(np.float32)
+
+
+def _apply_chromatic_glitch(
+    img_rgb: np.ndarray,
+    amount: float,
+    seed: int,
+) -> np.ndarray:
+    """Apply horizontal row-slip and red/cyan chromatic aberration during high-energy impact."""
+    if amount <= 0.01:
+        return img_rgb
+    out = img_rgb.copy()
+    h, w, _ = out.shape
+    shift = max(1, int(round(amount * 14.0)))
+    # Red vs Cyan horizontal channel split
+    out[:, :, 0] = np.roll(out[:, :, 0], shift, axis=1)
+    out[:, :, 2] = np.roll(out[:, :, 2], -shift, axis=1)
+
+    # Sparse horizontal scanline slice slips
+    rng = np.random.default_rng(seed)
+    n_slices = max(2, int(round(amount * 8)))
+    for _ in range(n_slices):
+        y0 = int(rng.integers(0, max(1, h - 16)))
+        sh = int(rng.integers(4, min(28, h - y0 + 1)))
+        dx = int(rng.integers(-shift * 2, shift * 2 + 1))
+        if dx != 0:
+            out[y0 : y0 + sh] = np.roll(out[y0 : y0 + sh], dx, axis=1)
+    return out
 
 
 def _palette_lut(ramp: list[tuple[int, int, int]]) -> np.ndarray:
@@ -460,11 +501,18 @@ def render_ascii_in_motion_video(
     pad_x = (config.width - grid_w) // 2
     pad_y = (top_h - grid_h) // 2
 
-    # Choose glyph mask atlas (Braille 2x4 sub-pixel vs classic/detailed/pools ASCII + directional edges)
+    # Choose glyph mask atlas (Braille 2x4, circular LED dots, or classic/detailed/pools ASCII + edges)
     is_braille = config.detail == "braille"
+    is_dots = config.detail == "dots"
     pool_bounds: list[tuple[int, int]] | None = None
+    dot_mask: np.ndarray | None = None
     if is_braille:
         mask_atlas = _build_braille_mask_atlas(cell_w, cell_h)
+        ramp_chars = ""
+        n_levels = 256
+    elif is_dots:
+        mask_atlas = np.empty((0, cell_h, cell_w), dtype=np.uint8)
+        dot_mask = _build_dot_mask(cell_w, cell_h)
         ramp_chars = ""
         n_levels = 256
     elif config.detail == "pools" and not config.chars:
@@ -623,10 +671,11 @@ def render_ascii_in_motion_video(
 
     frame_rgb = np.zeros((config.height, config.width, 3), dtype=np.uint8)
 
-    # 4x2 Bayer dither matrix (normalized 0..1) for crisp Braille sub-pixel stippling
+    # 4x2 Bayer dither matrix (normalized 0..1) for Braille and ordered luminance dithering
     bayer_4x2 = np.array([[0, 4], [6, 2], [1, 5], [7, 3]], dtype=np.float32) / 8.0
     braille_bits = np.array([[1, 8], [2, 16], [4, 32], [64, 128]], dtype=np.int32)
     bayer_full = np.tile(bayer_4x2, (rows, config.cols))
+    bayer_cell = np.tile(bayer_4x2, ((rows + 3) // 4, (config.cols + 1) // 2))[:rows, : config.cols]
 
     header_h = 54
     visible_code_h = bot_h - header_h
@@ -674,6 +723,13 @@ def render_ascii_in_motion_video(
                 grid_rgb = sub_rgb.reshape(rows, 4, config.cols, 2, 3).mean(axis=(1, 3))
                 sub_lum = (0.299 * sub_rgb[:, :, 0] + 0.587 * sub_rgb[:, :, 1] + 0.114 * sub_rgb[:, :, 2]) * reveal
                 grid_lum = sub_lum.reshape(rows, 4, config.cols, 2).mean(axis=(1, 3))
+            elif config.supersample:
+                # 2x2 sub-cell supersampling for smooth edges during slow motion/rotation
+                ss_rgb = np.zeros((rows * 2, config.cols * 2, 3), dtype=np.float32)
+                _place_hand_rgb(ss_rgb, left_hand_img, left_x * 2.0, left_y * 2.0, hand_scale * 2.0, scale_y * 2.0, left_angle, (-0.25, 0.55))
+                _place_hand_rgb(ss_rgb, right_hand_img, right_x * 2.0, right_y * 2.0, hand_scale * 2.0, scale_y * 2.0, right_angle, (1.25, 0.45))
+                grid_rgb = ss_rgb.reshape(rows, 2, config.cols, 2, 3).mean(axis=(1, 3))
+                grid_lum = 0.299 * grid_rgb[:, :, 0] + 0.587 * grid_rgb[:, :, 1] + 0.114 * grid_rgb[:, :, 2]
             else:
                 grid_rgb = np.zeros((rows, config.cols, 3), dtype=np.float32)
                 _place_hand_rgb(grid_rgb, left_hand_img, left_x, left_y, hand_scale, scale_y, left_angle, (-0.25, 0.55))
@@ -815,7 +871,15 @@ def render_ascii_in_motion_video(
             else:
                 grid_lum = np.maximum(grid_lum, np.clip(bg_dots, 0.0, 42.0))
 
-            # Map luminance -> glyph mask indices
+            # Map luminance -> glyph mask indices (with optional ordered Bayer dithering)
+            dither_lum = grid_lum
+            if config.dither > 0.0 and not is_braille:
+                dither_lum = np.clip(
+                    grid_lum + (bayer_cell - 0.5) * (255.0 * config.dither),
+                    0.0,
+                    255.0,
+                )
+
             if is_braille:
                 # Combine sub-pixel hand detail with dynamic supernova/particle luminance
                 dyn_lum = np.repeat(np.repeat(grid_lum, 4, axis=0), 2, axis=1)
@@ -823,10 +887,12 @@ def render_ascii_in_motion_video(
                 dot_on = eff_sub > (14.0 + bayer_full * 95.0)
                 dot_blocks = dot_on.reshape(rows, 4, config.cols, 2)
                 indices = (dot_blocks * braille_bits[None, :, None, :]).sum(axis=(1, 3))
+            elif is_dots:
+                indices = None
             else:
-                norm = np.clip((grid_lum - 10.0) / 245.0, 0.0, 1.0)
+                norm = np.clip((dither_lum - 10.0) / 245.0, 0.0, 1.0)
                 indices = np.where(
-                    grid_lum <= 10.0,
+                    dither_lum <= 10.0,
                     0,
                     np.clip(1 + (norm * (n_levels - 1.001)).astype(np.int32), 1, n_levels - 1),
                 )
@@ -838,7 +904,7 @@ def render_ascii_in_motion_video(
                     indices = _apply_edge_chars(indices, grid_lum, edge_base_idx=n_levels)
 
             # Compute per-cell RGB color (source RGB or smooth palette LUT)
-            lum_u8 = np.clip(grid_lum, 0.0, 255.0).astype(np.uint8)
+            lum_u8 = np.clip(dither_lum, 0.0, 255.0).astype(np.uint8)
             if config.color_mode == "rgb":
                 # Preserve source RGB where hands exist; fall back to palette LUT for particles/shafts
                 pal_rgb = base_lut[lum_u8].astype(np.float32)
@@ -873,9 +939,14 @@ def render_ascii_in_motion_video(
                 bw = burst_weight[:, :, None]
                 cell_rgb = cell_rgb * (1.0 - bw) + burst_rgb * bw
 
-            cell_rgb_u16 = np.clip(cell_rgb, 0.0, 255.0).astype(np.uint16)
-            glyph_masks = mask_atlas[indices][:, :, :, :, None].astype(np.uint16)
-            tiles = ((glyph_masks * cell_rgb_u16[:, :, None, None, :]) >> 8).astype(np.uint8)
+            if is_dots and dot_mask is not None:
+                # Anti-aliased circular LED/CRT dot matrix scaled by cell color
+                cell_rgb_f = np.clip(cell_rgb, 0.0, 255.0)[:, :, None, None, :]
+                tiles = np.clip(cell_rgb_f * dot_mask[None, None, :, :, None], 0.0, 255.0).astype(np.uint8)
+            else:
+                cell_rgb_u16 = np.clip(cell_rgb, 0.0, 255.0).astype(np.uint16)
+                glyph_masks = mask_atlas[indices][:, :, :, :, None].astype(np.uint16)
+                tiles = ((glyph_masks * cell_rgb_u16[:, :, None, None, :]) >> 8).astype(np.uint8)
             rendered_top = tiles.transpose(0, 2, 1, 3, 4).reshape(grid_h, grid_w, 3)
             if config.trail > 0.0:
                 cur_f = rendered_top.astype(np.float32)
@@ -884,6 +955,9 @@ def render_ascii_in_motion_video(
                 else:
                     np.maximum(trail_buf * config.trail, cur_f, out=trail_buf)
                 rendered_top = np.clip(trail_buf, 0.0, 255.0).astype(np.uint8)
+            if config.glitch > 0.0 and t_impact <= t_sec < t_impact + 0.55:
+                g_env = math.exp(-(t_sec - t_impact) * 6.5) * config.glitch
+                rendered_top = _apply_chromatic_glitch(rendered_top, g_env, seed=frame_idx + 17)
             if config.bloom > 0.0:
                 rendered_top = _apply_bloom(rendered_top, config.bloom)
 
@@ -978,9 +1052,9 @@ def main() -> int:
     parser.add_argument("--cols", type=int, default=160, help="Horizontal ASCII column count")
     parser.add_argument(
         "--detail",
-        choices=["classic", "detailed", "pools", "braille"],
+        choices=["classic", "detailed", "pools", "braille", "dots"],
         default="detailed",
-        help="Character detail mode (classic 10-char, detailed 70-char, JIN2 pools, or 2x4 braille)",
+        help="Character detail mode (classic, detailed, pools, braille, or circular LED dots)",
     )
     parser.add_argument(
         "--no-edge-aware",
@@ -992,6 +1066,13 @@ def main() -> int:
         action="store_true",
         help="Disable deterministic character pool shimmer",
     )
+    parser.add_argument(
+        "--no-supersample",
+        action="store_true",
+        help="Disable 2x2 sub-cell supersampling",
+    )
+    parser.add_argument("--dither", type=float, default=0.08, help="Ordered Bayer dither strength (0.0 disables)")
+    parser.add_argument("--glitch", type=float, default=0.65, help="Impact chromatic RGB-split glitch strength (0.0 disables)")
     parser.add_argument(
         "--color-mode",
         choices=["rgb", "palette"],
@@ -1010,6 +1091,9 @@ def main() -> int:
         detail=args.detail,
         edge_aware=not args.no_edge_aware,
         shimmer_pools=not args.no_shimmer_pools,
+        supersample=not args.no_supersample,
+        dither=args.dither,
+        glitch=args.glitch,
         color_mode=args.color_mode,
         bloom=args.bloom,
         trail=args.trail,
