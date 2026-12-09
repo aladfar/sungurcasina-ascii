@@ -24,14 +24,33 @@ A 9:16 split-screen **3D Whirling Sufi Dervish (*Semazen*)** ASCII-in-motion art
 
 ---
 
+## Requirements
+
+- **Python 3.10+**
+- **FFmpeg** available on your `PATH` (required for `.mp4` video encoding):
+  - Windows: `winget install Gyan.FFmpeg`
+  - macOS: `brew install ffmpeg`
+  - Linux (Ubuntu/Debian): `sudo apt install ffmpeg`
+- **Python packages** in `requirements.txt` (`pillow`, `numpy`)
+
+---
+
 ## Run
 
 ```bash
+git clone https://github.com/aladfar/sungurcasina-ascii.git
+cd sungurcasina-ascii/WHIRLING-DERVISH
+
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
+
 pip install -r requirements.txt
+# Make sure ffmpeg is installed and available on PATH
+ffmpeg -version
+
 python whirling_dervish.py --output whirling_dervish.mp4 --cols 180 --duration 14.0 --fps 60
 ```
-
-Requires `ffmpeg` on `PATH`.
 
 ---
 

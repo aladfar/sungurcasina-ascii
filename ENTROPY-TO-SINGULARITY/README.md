@@ -15,14 +15,33 @@ A 9:16 split-screen **Entropy-to-Singularity** ASCII-in-motion artwork written i
 
 ---
 
+## Requirements
+
+- **Python 3.10+**
+- **FFmpeg** available on your `PATH` (required for `.mp4` video encoding):
+  - Windows: `winget install Gyan.FFmpeg`
+  - macOS: `brew install ffmpeg`
+  - Linux (Ubuntu/Debian): `sudo apt install ffmpeg`
+- **Python packages** in `requirements.txt` (`pillow`, `numpy`)
+
+---
+
 ## Run
 
 ```bash
+git clone https://github.com/aladfar/sungurcasina-ascii.git
+cd sungurcasina-ascii/ENTROPY-TO-SINGULARITY
+
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
+
 pip install -r requirements.txt
+# Make sure ffmpeg is installed and available on PATH
+ffmpeg -version
+
 python neon_core_tunnel.py --detail pools --fps 60 --duration 23.0 --output singularity.mp4
 ```
-
-Requires `ffmpeg` on `PATH`.
 
 ---
 
