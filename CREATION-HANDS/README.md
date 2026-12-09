@@ -1,9 +1,8 @@
 # Creation Hands — ASCII in Motion
 
-A Python/NumPy split-screen (9:16) ASCII animation renderer inspired by Michelangelo's *The Creation of Adam*.
+A Python/NumPy ASCII animation renderer (`1080x1152`) inspired by Michelangelo's *The Creation of Adam*.
 
-- **Top Canvas (60%):** High-density (160-column) ASCII rendering with sub-pixel bilinear motion, an off-screen elbow/wrist pivot arc (diagonal mode), Sobel directional edge characters (`|`, `-`, `/`, `\`), optional 2x4 Braille sub-pixel stippling, dual-radius Gaussian bloom, and a cosmic lavender-to-violet-to-indigo supernova that disintegrates the hands into drifting ASCII dust.
-- **Bottom Pane (40%):** Live-scrolling, syntax-highlighted `creation_hands.py` source code synced with the animation.
+- **Canvas:** High-density (160-column) ASCII rendering with sub-pixel bilinear motion, an off-screen elbow/wrist pivot arc (diagonal mode), Sobel directional edge characters (`|`, `-`, `/`, `\`), optional 2x4 Braille sub-pixel stippling, dual-radius Gaussian bloom, and a cosmic lavender-to-violet-to-indigo supernova that disintegrates the hands into drifting ASCII dust.
 
 ## Features
 
@@ -38,7 +37,7 @@ ffmpeg -version
 python creation_hands.py
 ```
 
-The rendered 1080x1920 video will be saved to `output/creation_hands_in_motion.mp4`.
+The rendered `1080x1152` video will be saved to `output/creation_hands_in_motion.mp4`.
 
 ## CLI Options
 

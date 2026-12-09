@@ -1,6 +1,6 @@
 # Whirling Dervish — Oneness
 
-A 9:16 split-screen **3D Whirling Sufi Dervish (*Semazen*)** ASCII-in-motion artwork written in Python (`pools` mode, `180` columns, `60 FPS`).
+A **3D Whirling Sufi Dervish (*Semazen*)** ASCII-in-motion artwork written in Python (`1080x1152`, `pools` mode, `180` columns, `60 FPS`).
 
 > *From stillness, to galaxies, to one.*
 
