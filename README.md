@@ -72,7 +72,7 @@ Each artwork lives in its own self-contained directory with its own `README.md`,
 
 ## Usage & Copyright
 
-All artworks and code in this repository are **© 2026 Enis Sungur (Sungurcasına)**.
+All artworks and code in this repository are **© 2026 Enis Sunguroğlu (@sungurcasina)**.
 
 - **Allowed:** Studying, running, and learning from the code for personal, non-commercial use.
 - **Not Allowed:** Copying or reposting as your own work, selling or commercial use, or training AI models on these works.

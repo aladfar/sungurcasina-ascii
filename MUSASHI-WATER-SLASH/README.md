@@ -55,4 +55,4 @@ The rendered 1080x1920 video will be saved to `output/musashi_water_slash.mp4`.
 
 ## License & Credit
 
-© 2026 Enis Sungur (`@sungurcasina`). Personal study only — do not copy, sell, or repost without credit. See [LICENSE.txt](LICENSE.txt).
+© 2026 Enis Sunguroğlu (`@sungurcasina`). Personal study only — do not copy, sell, or repost without credit. See [LICENSE.txt](LICENSE.txt).

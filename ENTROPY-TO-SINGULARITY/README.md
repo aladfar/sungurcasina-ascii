@@ -47,4 +47,4 @@ python neon_core_tunnel.py --detail pools --fps 60 --duration 23.0 --output sing
 
 ## License
 
-© 2026 Enis Sungur ([@sungurcasina](https://instagram.com/sungurcasina)). See [LICENSE.txt](LICENSE.txt).
+© 2026 Enis Sunguroğlu ([@sungurcasina](https://instagram.com/sungurcasina)). See [LICENSE.txt](LICENSE.txt).

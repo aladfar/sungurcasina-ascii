@@ -70,4 +70,4 @@ python creation_hands.py \
 
 ## License & Credit
 
-© 2026 Enis Sungur (`@sungurcasina`). Personal study only — do not copy, sell, or repost without credit. See [LICENSE.txt](LICENSE.txt).
+© 2026 Enis Sunguroğlu (`@sungurcasina`). Personal study only — do not copy, sell, or repost without credit. See [LICENSE.txt](LICENSE.txt).
