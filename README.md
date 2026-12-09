@@ -14,6 +14,7 @@ Every piece is rendered programmatically in a 9:16 split-screen format (top: ani
 | 1 | [**Creation Hands**](CREATION-HANDS/) | 2026 | Split-screen ASCII supernova & disintegration inspired by *The Creation of Adam* (70-char / 2x4 Braille, RGB, Gaussian bloom) | [CREATION-HANDS/creation_hands.py](CREATION-HANDS/creation_hands.py) |
 | 2 | [**Musashi — Stance Water**](MUSASHI-WATER-SLASH/) | 2026 | *Vagabond*-inspired rainy night katana water-slash (dots LED matrix, rigid sword rotation, close-up face focus, chaotic droplet physics & scene-synced code jumps) | [MUSASHI-WATER-SLASH/musashi_slash.py](MUSASHI-WATER-SLASH/musashi_slash.py) |
 | 3 | [**Whirling Dervish — Oneness**](WHIRLING-DERVISH/) | 2026 | 3D Mevlevi *Semazen* morphing from Niyaz & Sema into an M81 spiral core, JWST deep field of 320 galaxies, and back to a single point of Oneness (`180`-col JIN2 `pools`, 60 FPS) | [WHIRLING-DERVISH/whirling_dervish.py](WHIRLING-DERVISH/whirling_dervish.py) |
+| 4 | [**From Entropy to Singularity**](ENTROPY-TO-SINGULARITY/) | 2026 | 3D hexagonal neon tunnel & procedural sapphire-amber eye converging from chaotic swarm particles to a golden shockwave (`JIN2 pools`, 60 FPS) | [ENTROPY-TO-SINGULARITY/neon_core_tunnel.py](ENTROPY-TO-SINGULARITY/neon_core_tunnel.py) |
 
 ---
 
