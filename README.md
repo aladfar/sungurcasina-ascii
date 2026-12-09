@@ -18,16 +18,33 @@ Every piece is rendered programmatically in a 9:16 split-screen format (top: ani
 
 ---
 
+## Requirements
+
+- **Python 3.10+**
+- **FFmpeg** available on your `PATH` (required to encode `.mp4` video output):
+  - Windows: `winget install Gyan.FFmpeg`
+  - macOS: `brew install ffmpeg`
+  - Linux (Ubuntu/Debian): `sudo apt install ffmpeg`
+- **Python dependencies** (`pillow`, `numpy`) via each artwork's `requirements.txt`
+
+---
+
 ## Repository Structure
 
-Each artwork lives in its own self-contained directory with its own README.md, equirements.txt, LICENSE.txt, and assets:
+Each artwork lives in its own self-contained directory with its own `README.md`, `requirements.txt`, `LICENSE.txt`, and assets:
 
-``text
+```text
 .
 ├── CREATION-HANDS/
 │   ├── assets/
 │   ├── images/
 │   ├── creation_hands.py
+│   ├── README.md
+│   ├── requirements.txt
+│   └── LICENSE.txt
+├── ENTROPY-TO-SINGULARITY/
+│   ├── ascii_animator.py
+│   ├── neon_core_tunnel.py
 │   ├── README.md
 │   ├── requirements.txt
 │   └── LICENSE.txt
@@ -49,7 +66,7 @@ Each artwork lives in its own self-contained directory with its own README.md, 
 │   └── LICENSE.txt
 ├── LICENSE.txt
 └── README.md
-``
+```
 
 ---
 
