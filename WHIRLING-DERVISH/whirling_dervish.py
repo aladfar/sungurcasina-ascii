@@ -299,7 +299,7 @@ def render_whirling_dervish_video(
         "-pix_fmt",
         "rgb24",
         "-s",
-        f"{config.width}x{config.height}",
+        f"{config.width}x{top_h}",
         "-r",
         str(config.fps),
         "-i",
@@ -755,7 +755,7 @@ def render_whirling_dervish_video(
                 bdraw.text((54, hl_y0 + 2), ">", font=code_font, fill=accent_col)
             frame_rgb[top_h:] = np.asarray(bot_img, dtype=np.uint8)
 
-            proc.stdin.write(frame_rgb.tobytes())
+            proc.stdin.write(frame_rgb[:top_h].tobytes())
 
         proc.stdin.close()
         stderr_out = proc.stderr.read().decode("utf-8", errors="replace") if proc.stderr else ""

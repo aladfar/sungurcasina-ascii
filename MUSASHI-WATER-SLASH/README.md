@@ -1,9 +1,8 @@
 # Musashi — Stance Water (ASCII / Dot-Matrix in Motion)
 
-A Python/NumPy split-screen (9:16, 60 FPS) generative code-art video inspired by Takehiko Inoue's *Vagabond* (Miyamoto Musashi).
+A Python/NumPy (`1080x1152`, 60 FPS) generative code-art video inspired by Takehiko Inoue's *Vagabond* (Miyamoto Musashi).
 
-- **Top Canvas (60%):** Rainy midnight sky, twinkling stars, wind-fluttering hair & hakama, a smooth zoom-in to Musashi's closed-eyes close-up focus (`focus` stillness), and a rigid 3-tone katana slash that atomizes the water arc into chaotic gravity-driven droplets with landing-synced surface ripples and blade-tip (*kissaki*) drips.
-- **Bottom Pane (40%):** Scene-synced, syntax-highlighted `musashi_slash.py` source code jumping to the active physics/rendering section at a constant 2.5 lines/sec scroll speed.
+- **Canvas:** Rainy midnight sky, twinkling stars, wind-fluttering hair & hakama, a smooth zoom-in to Musashi's closed-eyes close-up focus (`focus` stillness), and a rigid 3-tone katana slash that atomizes the water arc into chaotic gravity-driven droplets with landing-synced surface ripples and blade-tip (*kissaki*) drips.
 
 ## Features
 
@@ -38,7 +37,7 @@ ffmpeg -version
 python musashi_slash.py --detail dots --cols 180 --bloom 0.65 --duration 12.0 --fps 60
 ```
 
-The rendered 1080x1920 video will be saved to `output/musashi_water_slash.mp4`.
+The rendered `1080x1152` video will be saved to `output/musashi_water_slash.mp4`.
 
 ## CLI Options
 

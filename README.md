@@ -1,7 +1,7 @@
 # Sungurcasına · ASCII Code Art
 
 A curated collection of generative **ASCII & dot-matrix code-driven visual artworks** written in Python.  
-Every piece is rendered programmatically in a 9:16 split-screen format (top: animated canvas, bottom: scene-synced live scrolling source code).
+Every piece renders the animated ASCII canvas directly (`1080x1152`).
 
 **Tech Stack:** Python · NumPy · Pillow · FFmpeg
 

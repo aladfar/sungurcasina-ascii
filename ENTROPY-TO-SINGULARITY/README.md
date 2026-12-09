@@ -1,6 +1,6 @@
 # From Entropy to Singularity
 
-A 9:16 split-screen **Entropy-to-Singularity** ASCII-in-motion artwork written in Python (`JIN2 pools` mode, `60 FPS`).
+An **Entropy-to-Singularity** ASCII-in-motion artwork written in Python (`1080x1152`, `JIN2 pools` mode, `60 FPS`).
 
 > *From chaos and noise to a single point of focus.*
 
