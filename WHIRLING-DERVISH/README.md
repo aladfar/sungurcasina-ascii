@@ -56,4 +56,4 @@ python whirling_dervish.py --output whirling_dervish.mp4 --cols 180 --duration 1
 
 ## License
 
-© 2026 Enis Sungur ([@sungurcasina](https://instagram.com/sungurcasina)). See [LICENSE.txt](LICENSE.txt).
+© 2026 Enis Sunguroğlu ([@sungurcasina](https://instagram.com/sungurcasina)). See [LICENSE.txt](LICENSE.txt).

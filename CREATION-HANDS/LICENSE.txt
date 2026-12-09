@@ -1,4 +1,4 @@
-Copyright (c) 2026 Enis Sungur (Sungurcasina / @aladfar). All rights reserved.
+Copyright (c) 2026 Enis Sunguroğlu (@sungurcasina). All rights reserved.
 
 PERMITTED USE (Personal Study & Learning)
 - You are free to view, clone, run, and study the source code in this repository
