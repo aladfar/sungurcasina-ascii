@@ -3,6 +3,8 @@
 A dynamic high-resolution ASCII-in-motion renderer featuring Doctor Doom on the Latverian throne.  
 Combines slow-motion wind sway on the green cloak, amber torchlight flares, cold-steel specular glints, dynamic viewport zoom (`1.00x -> 3.40x`), and dual-radius Gaussian bloom.
 
+![Doctor Doom Preview](images/01_preview.png)
+
 ## Quick Start
 
 ```bash

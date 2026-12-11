@@ -3,6 +3,8 @@
 A 3D procedural ASCII-in-motion artwork transitioning from scattered noise to a single point of focus.  
 Sequences jittering 3D hexagonal tunnel gates, a swirling particle swarm, a procedural sapphire-amber eye core, and a beat-synced golden shockwave (`JIN2 pools` mode, `60 FPS`).
 
+![Entropy to Singularity Preview](images/01_preview.png)
+
 ## Quick Start
 
 ```bash

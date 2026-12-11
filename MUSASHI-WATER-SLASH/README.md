@@ -3,6 +3,8 @@
 A generative ASCII & dot-matrix code-art renderer inspired by Takehiko Inoue's *Vagabond* (Miyamoto Musashi).  
 Combines a rainy night sky, wind-fluttering hair & hakama, a smooth close-up eye focus, a rigid 3-tone katana slash, chaotic gravity-driven water droplets, and landing-synced surface ripples.
 
+![Musashi Preview](images/01_preview.png)
+
 ## Quick Start
 
 ```bash
