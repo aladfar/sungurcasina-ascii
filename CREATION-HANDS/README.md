@@ -3,6 +3,8 @@
 A procedural ASCII supernova & disintegration renderer inspired by Michelangelo's *The Creation of Adam*.  
 Separates both hands with sub-pixel bilinear motion, an off-screen elbow/wrist pivot arc, directional Sobel edge glyphs, and a cosmic lavender-to-indigo supernova that dissolves the hands into drifting ASCII dust.
 
+![Creation Hands Preview](images/01_preview.png)
+
 ## Quick Start
 
 ```bash
