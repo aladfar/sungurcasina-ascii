@@ -1,0 +1,19 @@
+Copyright (c) 2026 Enis Sunguroğlu (@sungurcasina). All rights reserved.
+
+PERMITTED USE (Personal Study & Learning)
+- You are free to view, clone, run, and study the source code in this repository
+  for personal, educational, and non-commercial purposes.
+
+RESTRICTIONS (No Copying, No Selling, No AI Training)
+1. Do NOT copy, re-upload, or repost these artworks, rendered videos, or source
+   code claiming them as your own work.
+2. Do NOT sell, redistribute commercially, or use any part of this repository
+   in commercial products, client work, or paid courses without explicit written
+   permission from the author.
+3. Do NOT use the source code, rendered frames, or visual outputs from this
+   repository to train, fine-tune, or evaluate AI / machine learning models.
+
+CREDIT REQUIREMENT
+- If you share an output, derivative experiment, or inspiration based on this
+  repository on social media or GitHub, you MUST give clear visible credit:
+  Credit: @sungurcasina | https://github.com/aladfar/sungurcasina-ascii or https://www.instagram.com/sungurcasina/

@@ -16,6 +16,7 @@ Every piece renders the animated ASCII canvas directly (`1080x1152`).
 | 3 | [**Whirling Dervish — Oneness**](WHIRLING-DERVISH/) | 2026 | 3D Mevlevi *Semazen* morphing from Niyaz & Sema into an M81 spiral core, JWST deep field of 320 galaxies, and back to a single point of Oneness (`180`-col JIN2 `pools`, 60 FPS) | [WHIRLING-DERVISH/whirling_dervish.py](WHIRLING-DERVISH/whirling_dervish.py) |
 | 4 | [**From Entropy to Singularity**](ENTROPY-TO-SINGULARITY/) | 2026 | 3D hexagonal neon tunnel & procedural sapphire-amber eye converging from chaotic swarm particles to a golden shockwave (`JIN2 pools`, 60 FPS) | [ENTROPY-TO-SINGULARITY/neon_core_tunnel.py](ENTROPY-TO-SINGULARITY/neon_core_tunnel.py) |
 | 5 | [**Sisyphus — Eternal Climb**](SISYPHUS/) | 2026 | 3D motion-capture Sisyphus pushing a rolling craggy boulder uphill (22k-point Z-buffer, limb outlines, rim lighting & dual-layer bloom) | [SISYPHUS/sisyphus_3d.py](SISYPHUS/sisyphus_3d.py) |
+| 6 | [**Zelda — Song of Storms**](ZELDA-SONG-OF-STORMS/) | 2026 | 3D skinned Young Link playing the Ocarina in Kakariko Village with moonlit clouds, progressive storm, lightning & spinning windmill (`JIN2 pools`, 60 FPS) | [ZELDA-SONG-OF-STORMS/zelda_song_of_storms.py](ZELDA-SONG-OF-STORMS/zelda_song_of_storms.py) |
 
 ---
 
