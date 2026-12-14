@@ -19,7 +19,7 @@ Every piece renders the animated ASCII canvas directly (`1080x1152`).
 | 6 | [**Sisyphus — Eternal Climb**](SISYPHUS/) | 2026 | 3D motion-capture Sisyphus pushing a rolling craggy boulder uphill (22k-point Z-buffer, limb outlines, rim lighting & dual-layer bloom) | [SISYPHUS/sisyphus_3d.py](SISYPHUS/sisyphus_3d.py) |
 | 7 | [**Zelda — Song of Storms**](ZELDA-SONG-OF-STORMS/) | 2026 | 3D skinned Young Link playing the Ocarina in Kakariko Village with moonlit clouds, progressive storm, lightning & spinning windmill (`pools`, 60 FPS) | [ZELDA-SONG-OF-STORMS/zelda_song_of_storms.py](ZELDA-SONG-OF-STORMS/zelda_song_of_storms.py) |
 | 8 | [**Big Mouth Billy Bass — Christmas Edition**](BILLY-BASS-XMAS/) | 2026 | 3D GLB singing bass with vocal-driven jaw lip-sync, beat-synced tail swing, glowing catenary string lights, pine garland, Santa hat & falling snow (`detailed`, true-color 3D ASCII, 60 FPS) | [BILLY-BASS-XMAS/billy_bass_ascii.py](BILLY-BASS-XMAS/billy_bass_ascii.py) |
-| 9 | [**Shai-Hulud — Arrakis Sands**](DUNE-ARRAKIS/) | 2026 | Dune-inspired Arrakis standoff (`216`-col LED-dots / `pools` / `detailed`, contour sand ripples, spice dust, twin moons, Fremen & Ornithopter, 60 FPS) | [DUNE-ARRAKIS/dune_arrakis.py](DUNE-ARRAKIS/dune_arrakis.py) |
+| 9 | [**Dune — Arrakis Sands with Shai Hulud**](DUNE-ARRAKIS/) | 2026 | Dune-inspired Arrakis standoff (`216`-col LED-dots / `pools` / `detailed`, contour sand ripples, spice dust, twin moons, Fremen & Ornithopter, 60 FPS) | [DUNE-ARRAKIS/dune_arrakis.py](DUNE-ARRAKIS/dune_arrakis.py) |
 
 ---
 
