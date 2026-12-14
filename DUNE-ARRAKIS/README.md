@@ -1,4 +1,4 @@
-# Shai-Hulud — Arrakis Sands (60 FPS ASCII / LED-Dots)
+# Dune — Arrakis Sands with Shai Hulud (60 FPS ASCII / LED-Dots)
 
 A generative Arrakis desert standoff rendered at 60 FPS in Python (`216`-column LED/CRT dot-matrix by default, with `pools` and `detailed` ASCII modes).  
 Features a living breathing Shai-Hulud sandworm behind a static contour-rippled dune ridge, slow downward-sliding sand grains, wind-blown crest streamers, airborne spice dust, twin Arrakis moons, a cloaked Fremen with glowing Ibad blue eyes, and a gleaming Ornithopter — paired with synthesized desert wind & sub-bass drone audio.
