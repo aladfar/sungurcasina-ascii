@@ -23,6 +23,7 @@ Every piece renders the animated ASCII canvas directly (`1080x1152`).
 | 10 | [**Witcher IV — Lynx Medallion**](WITCHER-IV-LYNX-MEDALLION/) | 2026 | Seamless 360° spinning 3D School of the Lynx Medallion with crimson eyes, sweeping metallic light & drifting embers (`detailed` + Sobel edges, 60 FPS) | [WITCHER-IV-LYNX-MEDALLION/lynx_medallion.py](WITCHER-IV-LYNX-MEDALLION/lynx_medallion.py) |
 | 11 | [**Atlas — Carry the World**](ATLAS-CARRY-THE-WORLD/) | 2026 | Seamless 3D rotating Earth with continents, oceans & Fresnel atmosphere carried by a subtly breathing marble Atlas amid twinkling stars & shooting meteors (`pools`, 60 FPS) | [ATLAS-CARRY-THE-WORLD/atlas_ascii.py](ATLAS-CARRY-THE-WORLD/atlas_ascii.py) |
 | 12 | [**Vahdet — Return to the Ocean**](VAHDET-RETURN-TO-THE-OCEAN/) | 2026 | Luminous soul-drop descending with mirrored water reflection into a 3D perspective ocean, awakening a water crown, 5 ripples, Milky Way & rising starlight motes (`pools`, 60 FPS) | [VAHDET-RETURN-TO-THE-OCEAN/vahdet_ocean.py](VAHDET-RETURN-TO-THE-OCEAN/vahdet_ocean.py) |
+| 13 | [**MF DOOM — Rapp Snitch Knishes**](MF-DOOM-RAPP-SNITCH/) | 2026 | 4-state ASCII mask loop: laser wireframe weave, diagonal split-shader, 2.5D normal lighting, RGB chromatic beat punch & molten gold (`detailed` + Sobel edges, 60 FPS) | [MF-DOOM-RAPP-SNITCH/mf_doom_snitch.py](MF-DOOM-RAPP-SNITCH/mf_doom_snitch.py) |
 
 ---
 
