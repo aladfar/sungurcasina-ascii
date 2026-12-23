@@ -25,6 +25,7 @@ Every piece renders the animated ASCII canvas directly (`1080x1152`).
 | 12 | [**Vahdet — Return to the Ocean**](VAHDET-RETURN-TO-THE-OCEAN/) | 2026 | Luminous soul-drop descending with mirrored water reflection into a 3D perspective ocean, awakening a water crown, 5 ripples, Milky Way & rising starlight motes (`pools`, 60 FPS) | [VAHDET-RETURN-TO-THE-OCEAN/vahdet_ocean.py](VAHDET-RETURN-TO-THE-OCEAN/vahdet_ocean.py) |
 | 13 | [**MF DOOM — Rapp Snitch Knishes**](MF-DOOM-RAPP-SNITCH/) | 2026 | 4-state ASCII mask loop: laser wireframe weave, diagonal split-shader, 2.5D normal lighting, RGB chromatic beat punch & molten gold (`detailed` + Sobel edges, 60 FPS) | [MF-DOOM-RAPP-SNITCH/mf_doom_snitch.py](MF-DOOM-RAPP-SNITCH/mf_doom_snitch.py) |
 | 14 | [**Edgerunners — The Moon**](EDGERUNNERS-THE-MOON/) | 2026 | Rotating Earth, David dissolving into rising golden starlight & Lucy turning with golden rim light (detailed + Sobel edges, 60 FPS) | [EDGERUNNERS-THE-MOON/edgerunners_moon.py](EDGERUNNERS-THE-MOON/edgerunners_moon.py) |
+| 15 | [**Blade Runner 2049**](BLADE-RUNNER-2049/) | 2026 | Hologram scan-wave on Joi, diagonal neon rain & radial mist glow around K (135-col detailed + Sobel edges, 60 FPS) | [BLADE-RUNNER-2049/blade_runner.py](BLADE-RUNNER-2049/blade_runner.py) |
 
 ---
 
