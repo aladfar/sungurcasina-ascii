@@ -27,6 +27,7 @@ Every piece renders the animated ASCII canvas directly (`1080x1152`).
 | 14 | [**Edgerunners — The Moon**](EDGERUNNERS-THE-MOON/) | 2026 | Rotating Earth, David dissolving into rising golden starlight & Lucy turning with golden rim light (detailed + Sobel edges, 60 FPS) | [EDGERUNNERS-THE-MOON/edgerunners_moon.py](EDGERUNNERS-THE-MOON/edgerunners_moon.py) |
 | 15 | [**Blade Runner 2049**](BLADE-RUNNER-2049/) | 2026 | Hologram scan-wave on Joi, diagonal neon rain & radial mist glow around K (135-col detailed + Sobel edges, 60 FPS) | [BLADE-RUNNER-2049/blade_runner.py](BLADE-RUNNER-2049/blade_runner.py) |
 | 16 | [**Berserk — The Eclipse**](BERSERK-THE-ECLIPSE/) | 2026 | Golden sunset darkening into blood-crimson Eclipse, Black Sun corona, Brand of Sacrifice, God Hand silhouette & glowing Behelit (`detailed` + Sobel edges, 60 FPS) | [BERSERK-THE-ECLIPSE/berserk_eclipse.py](BERSERK-THE-ECLIPSE/berserk_eclipse.py) |
+| 17 | [**Tokyo Ghoul — Kaneki 1000-7**](TOKYO-GHOUL-KANEKI-1000-7/) | 2026 | Swaying hair, crimson *kakugan* eye organic emergence, 4 *Rinkaku kagune* tentacles & high-contrast OLED drop (`detailed` + Sobel edges, 60 FPS) | [TOKYO-GHOUL-KANEKI-1000-7/kaneki_1000_7.py](TOKYO-GHOUL-KANEKI-1000-7/kaneki_1000_7.py) |
 
 ---
 
