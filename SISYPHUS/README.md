@@ -5,6 +5,15 @@ Combines a Blender-baked Mixamo motion-capture point cloud (`22,000` points, lim
 
 ![Sisyphus 3D ASCII Preview](images/01_climbing.png)
 
+## Requirements
+
+- **Python 3.10+**
+- **FFmpeg** available on your `PATH` (required to encode `.mp4` video output):
+  - Windows: `winget install Gyan.FFmpeg`
+  - macOS: `brew install ffmpeg`
+  - Linux (Ubuntu/Debian): `sudo apt install ffmpeg`
+- **Python dependencies** (`pillow, numpy`) via `requirements.txt`
+
 ## Quick Start
 
 ```bash

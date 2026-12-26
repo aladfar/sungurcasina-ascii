@@ -10,9 +10,16 @@
 - **Deep Space Starfield & Shooting Stars:** `320` twinkling stars and `7` diagonal meteor streaks across the pure OLED black void.
 - **`pools` Pipeline:** 2×2 supersampling, Ordered Bayer 4×4 dithering, Sobel directional edge characters (`|`, `-`, `/`, `\`), persistence trail buffer, and dual-radius Gaussian bloom.
 
-## Setup & Run
+## Requirements
 
-Requires **Python 3.10+** and **FFmpeg** available on your `PATH`.
+- **Python 3.10+**
+- **FFmpeg** available on your `PATH` (required to encode `.mp4` video output):
+  - Windows: `winget install Gyan.FFmpeg`
+  - macOS: `brew install ffmpeg`
+  - Linux (Ubuntu/Debian): `sudo apt install ffmpeg`
+- **Python dependencies** (`pillow, numpy`) via `requirements.txt`
+
+## Setup & Run
 
 ```bash
 pip install -r requirements.txt

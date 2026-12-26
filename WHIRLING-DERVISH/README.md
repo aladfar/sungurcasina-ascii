@@ -5,6 +5,15 @@ Morphs from Niyaz stillness and Sema spin into dual logarithmic spiral arms, pul
 
 ![Whirling Dervish Preview](images/01_sema.png)
 
+## Requirements
+
+- **Python 3.10+**
+- **FFmpeg** available on your `PATH` (required to encode `.mp4` video output):
+  - Windows: `winget install Gyan.FFmpeg`
+  - macOS: `brew install ffmpeg`
+  - Linux (Ubuntu/Debian): `sudo apt install ffmpeg`
+- **Python dependencies** (`pillow, numpy`) via `requirements.txt`
+
 ## Quick Start
 
 ```bash

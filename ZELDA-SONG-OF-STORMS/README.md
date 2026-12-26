@@ -10,6 +10,15 @@
 - **Procedural Kakariko Village Night:** Canyon cliff framing, Death Mountain silhouette, lookout tower beacon, glowing village house windows, central pine tree, lantern post, cobblestone path, crescent moon with moonlit clouds, progressive drizzle → heavy storm, branching lightning bolts, and spinning windmill blades.
 - **Audio:** Built-in NumPy synthesizer (`song_of_storms_audio.py`) fallback, or place your own `.mp3` inside `assets/music/`.
 
+## Requirements
+
+- **Python 3.10+**
+- **FFmpeg** available on your `PATH` (required to encode `.mp4` video output):
+  - Windows: `winget install Gyan.FFmpeg`
+  - macOS: `brew install ffmpeg`
+  - Linux (Ubuntu/Debian): `sudo apt install ffmpeg`
+- **Python dependencies** (`pillow, numpy`) via `requirements.txt`
+
 ## Setup & Run
 
 > **Note:** Third-party `.glb` models are not bundled in this repository. Place your own copies in `assets/`:

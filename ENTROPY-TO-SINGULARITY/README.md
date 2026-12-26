@@ -5,6 +5,15 @@ Sequences jittering 3D hexagonal tunnel gates, a swirling particle swarm, a proc
 
 ![Entropy to Singularity Preview](images/01_preview.png)
 
+## Requirements
+
+- **Python 3.10+**
+- **FFmpeg** available on your `PATH` (required to encode `.mp4` video output):
+  - Windows: `winget install Gyan.FFmpeg`
+  - macOS: `brew install ffmpeg`
+  - Linux (Ubuntu/Debian): `sudo apt install ffmpeg`
+- **Python dependencies** (`pillow, numpy`) via `requirements.txt`
+
 ## Quick Start
 
 ```bash

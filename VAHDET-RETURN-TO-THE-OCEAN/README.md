@@ -10,9 +10,16 @@ Seamless 15-second 60 FPS standalone ASCII-in-motion tribute (`1080×1152`, `poo
 - **Cosmos & Union:** Diagonal Milky Way band, 150 twinkling stars, 220 staggered rising starlight motes, a steady beacon star, and subtle audio-reactive glow breathing.
 - **`pools` Pipeline:** 2×2 supersampling, Ordered Bayer 4×4 dithering, Sobel directional edge characters (`|`, `-`, `/`, `\`), persistence trail buffer, and dual-radius Gaussian bloom.
 
-## Setup & Run
+## Requirements
 
-Requires **Python 3.10+** and **FFmpeg** available on your `PATH`.
+- **Python 3.10+**
+- **FFmpeg** available on your `PATH` (required to encode `.mp4` video output):
+  - Windows: `winget install Gyan.FFmpeg`
+  - macOS: `brew install ffmpeg`
+  - Linux (Ubuntu/Debian): `sudo apt install ffmpeg`
+- **Python dependencies** (`pillow, numpy`) via `requirements.txt`
+
+## Setup & Run
 
 ```bash
 pip install -r requirements.txt
