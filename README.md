@@ -28,6 +28,7 @@ Every piece renders the animated ASCII canvas directly (`1080x1152`).
 | 15 | [**Blade Runner 2049**](BLADE-RUNNER-2049/) | 2026 | Hologram scan-wave on Joi, diagonal neon rain & radial mist glow around K (135-col detailed + Sobel edges, 60 FPS) | [BLADE-RUNNER-2049/blade_runner.py](BLADE-RUNNER-2049/blade_runner.py) |
 | 16 | [**Berserk — The Eclipse**](BERSERK-THE-ECLIPSE/) | 2026 | Golden sunset darkening into blood-crimson Eclipse, Black Sun corona, Brand of Sacrifice, God Hand silhouette & glowing Behelit (`detailed` + Sobel edges, 60 FPS) | [BERSERK-THE-ECLIPSE/berserk_eclipse.py](BERSERK-THE-ECLIPSE/berserk_eclipse.py) |
 | 17 | [**Tokyo Ghoul — Kaneki 1000-7**](TOKYO-GHOUL-KANEKI-1000-7/) | 2026 | Swaying hair, crimson *kakugan* eye organic emergence, 4 *Rinkaku kagune* tentacles & high-contrast OLED drop (`detailed` + Sobel edges, 60 FPS) | [TOKYO-GHOUL-KANEKI-1000-7/kaneki_1000_7.py](TOKYO-GHOUL-KANEKI-1000-7/kaneki_1000_7.py) |
+| 18 | [**Gojo Satoru — Infinite Void**](GOJO-INFINITE-VOID/) | 2026 | Six Eyes close-up glow zooming through an iris fractal tunnel into an Infinite Void spiral galaxy & warp starfield (`pools` + Sobel edges, 60 FPS) | [GOJO-INFINITE-VOID/gojo_infinite_void.py](GOJO-INFINITE-VOID/gojo_infinite_void.py) |
 
 ---
 
