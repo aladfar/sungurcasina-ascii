@@ -32,6 +32,7 @@ Every piece renders the animated ASCII canvas directly (`1080x1152`).
 | 19 | [**Dark Souls Bonfire**](DARK-SOULS-BONFIRE/) | 2026 | Sword-aware fluid FBM fire & ember butterfly touching the Coiled Sword to ignite the Bonfire (detailed + Sobel edges, 60 FPS) | [DARK-SOULS-BONFIRE/dark_souls_bonfire.py](DARK-SOULS-BONFIRE/dark_souls_bonfire.py) |
 | 20 | [**Gaara — Lonely Memory**](GAARA-LONELY-MEMORY/) | 2026 | *Naruto*-inspired Young Gaara & Naruto with 4× projective camera dive into the Moon disc (`1.00 → 4.80×`), Ordered Bayer Dithering & dual-radius Gaussian bloom (`detailed` + Sobel edges, 60 FPS) | [GAARA-LONELY-MEMORY/gaara_lonely_memory.py](GAARA-LONELY-MEMORY/gaara_lonely_memory.py) |
 | 21 | [**Attack on Titan — The Rumbling**](AOT-THE-RUMBLING/) | 2026 | Parallax-marching Colossal Titans, Founding Titan ribcage, 2× supersampled Titan lightning, billowing FBM steam & heat shimmer (`detailed` + Sobel edges, 60 FPS) | [AOT-THE-RUMBLING/aot_rumbling.py](AOT-THE-RUMBLING/aot_rumbling.py) |
+| 22 | [**Hollow Knight — City of Tears**](HOLLOW-KNIGHT-CITY-OF-TEARS/) | 2026 | *Hollow Knight* bench under the Lumafly lantern with slanted City of Tears rain, cobblestone splashes & rising horned Sibling shades (`detailed` + Sobel edges, 60 FPS) | [HOLLOW-KNIGHT-CITY-OF-TEARS/hollow_knight_city_of_tears.py](HOLLOW-KNIGHT-CITY-OF-TEARS/hollow_knight_city_of_tears.py) |
 
 ---
 
